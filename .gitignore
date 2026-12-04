@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+public/downloads/
+
+# Personal media is supplied locally for private builds.
+public/audio/song.mp3
+public/models/girl.glb
