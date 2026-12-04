@@ -1,3 +1,4 @@
+import {activeChapters} from "./story";
 import * as THREE from "three";
 
 /** All coordinates are metres. Station positions are on the accessible path. */
@@ -418,9 +419,9 @@ export function buildWorld(scene: THREE.Scene) {
   ground.position.y = -0.052;
   root.add(ground);
   // The multi-row stone path traces the actual chapter route; each cobble has a distinct silhouette.
-  for (let i = 0; i < stations.length; i++) {
-    const a = stations[i],
-      b = stations[(i + 1) % stations.length],
+  for (let i = 0; i < activeChapters.length; i++) {
+    const a = stations[activeChapters[i]],
+      b = stations[activeChapters[(i + 1) % activeChapters.length]],
       dir = b.clone().sub(a).normalize(),
       side = v(-dir.z, 0, dir.x),
       length = a.distanceTo(b);
@@ -565,89 +566,6 @@ export function buildWorld(scene: THREE.Scene) {
     flame.position.set(x, 3.06, z);
     flames.add(flame);
   }
-  // Gift garden, picture pergola, letter tree and arcade kiosks.
-  for (let i = 0; i < 7; i++) {
-    const a = ((i + 1) * tau) / 8;
-    gift(
-      -25 + Math.cos(a) * 2.65,
-      2.6 + Math.sin(a) * 1.9,
-      between(0.53, 0.83),
-      petals[i % 4],
-    );
-  }
-  tree(-27, 1, 5.6, true);
-  arch(-25, 5.5, 3.2, 3.2);
-  pavilion(-31, -12, 3.6, "#68788d", 3.35);
-  for (let i = 0; i < 3; i++) {
-    const x = -33.2 + i * 2.2,
-      z = -13.2;
-    shape("box", wood, x, 1.48, z, 1.65, 2.4, 0.16);
-    shape("box", brass, x, 1.7, z + 0.1, 1.31, 1.56, 0.1);
-    shape(
-      "box",
-      ["#797ca1", "#ae8692", "#72968c"][i],
-      x,
-      1.7,
-      z + 0.18,
-      1.13,
-      1.36,
-      0.07,
-    );
-    shape("orb", "!#ffdca1", x + 0.23, 2.01, z + 0.23, 0.24, 0.24, 0.045);
-    shape("gem", "#576981", x, 1.47, z + 0.24, 1.04, 0.68, 0.045);
-  }
-  tree(-22, -21.3, 7, true);
-  for (let i = 0; i < 9; i++) {
-    const a = (i * tau) / 9,
-      x = -22 + Math.cos(a) * between(1.25, 2.3),
-      z = -21.3 + Math.sin(a) * 1.7,
-      h = between(2.1, 3.9);
-    beam(v(x, h, z), v(x, h + 1.12, z), 0.018, brass);
-    if (i % 3 === 0) lantern(x, h, z, 0.52);
-    else
-      shape(
-        "box",
-        "#eedac1",
-        x,
-        h,
-        z,
-        0.38,
-        0.25,
-        0.05,
-        a * 0.28,
-        0,
-        between(-0.18, 0.18),
-      );
-  }
-  for (let i = 0; i < 3; i++) {
-    const x = -11 + i * 3.05,
-      z = -25.5;
-    shape("box", wood, x, 0.67, z, 2.65, 1.25, 1.65);
-    shape("box", brass, x, 1.34, z, 2.75, 0.12, 1.73);
-    for (const s of [-1, 1])
-      shape("column", brass, x + s * 1.16, 2.1, z - 0.4, 0.13, 1.6, 0.13);
-    shape("roof", petals[i], x, 2.95, z, 3.95, 0.82, 2.5, Math.PI / 4);
-    for (let j = 0; j < 4; j++) {
-      shape("orb", petals[(i + j) % 4], x - 0.75 + j * 0.48, 1.65, z, 0.32);
-    }
-  }
-  // Canvas for the outdoor cinema, bench rows and a reflective garden pond.
-  shape("box", wood, 6, 2.65, -28, 7.4, 4.66, 0.27);
-  shape("box", "#d0c5c6", 6, 2.65, -27.83, 7.04, 4.25, 0.08);
-  shape("orb", "#fff0ca", 7.59, 3.6, -27.75, 0.72, 0.72, 0.045);
-  for (let i = 0; i < 5; i++)
-    shape(
-      "gem",
-      ["#8585a4", "#9f9bb5"][i % 2],
-      3.45 + i * 1.3,
-      1.93,
-      -27.75,
-      1.8,
-      between(0.9, 1.8),
-      0.08,
-    );
-  for (let i = 0; i < 2; i++)
-    for (let j = 0; j < 3; j++) bench(3.55 + j * 2.45, -24 + i * 1.55);
   const water = new THREE.Mesh(
     new THREE.CircleGeometry(1, 72),
     new THREE.MeshPhysicalMaterial({
@@ -701,79 +619,6 @@ export function buildWorld(scene: THREE.Scene) {
     m.position.set(20 + between(-3.4, 3.4), 0.075, -23 + between(-1.5, 1.5));
     ripples.add(m);
   }
-  // Two circular rims, radial cable spokes and level gondolas.
-  const wheel = new THREE.Group();
-  wheel.name = "Ferris wheel";
-  wheel.position.set(31, 6.1, -15);
-  root.add(wheel);
-  const rideMat = material(brass);
-  for (const s of [-1, 1]) {
-    const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(5, 0.088, 7, 80),
-      rideMat,
-    );
-    rim.position.z = s * 0.46;
-    wheel.add(rim);
-    for (const sign of [-1, 1])
-      beam(
-        v(31 + sign * 2.9, 0.1, -15 + s * 0.9),
-        v(31, 6.1, -15 + s * 0.68),
-        0.24,
-        "#698186",
-      );
-  }
-  const gondolas: THREE.Group[] = [];
-  for (let i = 0; i < 12; i++) {
-    const a = (i * tau) / 12,
-      x = 5 * Math.cos(a),
-      y = 5 * Math.sin(a);
-    for (const s of [-1, 1]) {
-      const spoke = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.034, 0.034, 5, 5),
-        rideMat,
-      );
-      spoke.position.set(x / 2, y / 2, s * 0.46);
-      spoke.rotation.z = a - Math.PI * 0.5;
-      wheel.add(spoke);
-    }
-    const car = new THREE.Group();
-    if (i === 9) car.name = "ride-cabin";
-    car.position.set(x, y, 0);
-    wheel.add(car);
-    gondolas.push(car);
-    const base = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.47, 0.35, 0.48, 12),
-      material(petals[i % 4]),
-    );
-    base.position.y = -0.82;
-    car.add(base);
-    const canopy = new THREE.Mesh(
-      new THREE.ConeGeometry(0.52, 0.24, 12),
-      material("#e0c49f"),
-    );
-    canopy.position.y = -0.13;
-    car.add(canopy);
-    for (const side of [-1, 1]) {
-      const rod = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.025, 0.025, 0.52, 5),
-        rideMat,
-      );
-      rod.position.set(side * 0.33, -0.43, 0);
-      car.add(rod);
-    }
-    const bulb = new THREE.Mesh(geometries.get("orb"), material(glow));
-    bulb.position.set(x, y, 0.5);
-    bulb.scale.setScalar(0.16);
-    wheel.add(bulb);
-  }
-  arch(29, -0.5, 3.6, 3.4);
-  for (const s of [-1, 1]) {
-    flowers(29 + s * 1.6, -0.3, 25, 0.78);
-    lantern(29 + s * 1.55, 2.25, -0.5, 0.52);
-  }
-  cottage(20, 7.9, 3.65, "#685774");
-  arch(20, 10, 2.1, 2.55);
-  shape("ring", glow, 20, 1.6, 9.53, 0.52, 0.52, 0.52);
   bench(11, 19.35);
   flowers(9.35, 19.4, 22, 0.87);
   flowers(12.65, 19.4, 22, 0.87);
@@ -910,10 +755,7 @@ export function buildWorld(scene: THREE.Scene) {
       }
     });
     wings.instanceMatrix.needsUpdate = true;
-    wheel.rotation.z = time * 0.08;
-    gondolas.forEach((c) => {
-      c.rotation.z = -wheel.rotation.z;
-    });
+
     starfield.material.opacity = 0.78 + 0.12 * Math.sin(time * 0.55);
     flies.position.set(
       0.4 * Math.sin(time * 0.35),
@@ -950,5 +792,5 @@ export function buildWorld(scene: THREE.Scene) {
     }
   }
   update(0, 0);
-  return { stations, update, walls, root, flames, wheel, gondolas };
+  return { stations, update, walls, root, flames };
 }

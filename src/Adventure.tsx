@@ -1,4 +1,5 @@
 "use client";
+import {activeChapters,chapterNumber} from "./story";
 import { useEffect, useRef, useState } from "react";
 import {
   Orbit,
@@ -67,7 +68,7 @@ export default function Adventure() {
       .catch(() => {});
     const p = read("chapter", -1);
     if (Number.isInteger(p) && p >= 0 && p < 15) {
-      I(p);
+      I(activeChapters.includes(p)?p:4);
       F(true);
     }
     G(read("gifts", []));
@@ -165,7 +166,7 @@ export default function Adventure() {
     });
   }
   function visit(i: number, interact = false) {
-    if (cfg.disabledChapters.includes(i as never)) return;
+    if (!activeChapters.includes(i)||cfg.disabledChapters.includes(i as never)) return;
     B(true);
     mark(i);
     N(i);
@@ -184,9 +185,9 @@ export default function Adventure() {
     eng.current?.end();
   }
   function next() {
-    let i = (id + 1) % 15;
+    let i = activeChapters[(activeChapters.indexOf(id)+1)%activeChapters.length];
     for (let n = 0; n < 15 && cfg.disabledChapters.includes(i as never); n++)
-      i = (i + 1) % 15;
+      i = activeChapters[(activeChapters.indexOf(i)+1)%activeChapters.length];
     visit(i);
   }
   useEffect(() => {
@@ -250,7 +251,7 @@ export default function Adventure() {
               </span>
             </h1>
             <p>
-              A moonlit garden, a song, and fifteen little surprises.
+              A moonlit garden, a song, and a few little surprises.
               <br className="wide" /> A world made just for you, my best friend.
             </p>
             <div className="entry">
@@ -280,7 +281,7 @@ export default function Adventure() {
             </div>
             <button className="chapcount" onClick={() => M("journal")}>
               <BookOpen size={15} />
-              15 chapters <ChevronRight size={14} />
+              7 chapters <ChevronRight size={14} />
             </button>
           </footer>
         </>
@@ -290,7 +291,7 @@ export default function Adventure() {
             <>
               <div className="hud panel">
                 <div className="eyebrow">
-                  Chapter {String(id + 1).padStart(2, "0")} / 15
+                  Chapter {String(chapterNumber(id)).padStart(2, "0")} / 7
                 </div>
                 <h2>{chapters[id][0]}</h2>
                 <p>{chapters[id][2]}</p>
@@ -420,14 +421,14 @@ export default function Adventure() {
             {menu === "journal" ? (
               <>
                 <p>
-                  Choose a chapter to travel there. {seen.length} of 15 visited.
+                  Choose a chapter to travel there. {seen.filter(i=>activeChapters.includes(i)).length} of 7 visited.
                 </p>
                 <div className="chapters">
                   {chapters.map(
                     ([name], i) =>
-                      !cfg.disabledChapters.includes(i as never) && (
+                      activeChapters.includes(i) && !cfg.disabledChapters.includes(i as never) && (
                         <button key={name} onClick={() => visit(i)}>
-                          <small>{String(i + 1).padStart(2, "0")}</small>
+                          <small>{String(chapterNumber(i)).padStart(2, "0")}</small>
                           {name}
                           {seen.includes(i) ? <Check /> : <ChevronRight />}
                         </button>

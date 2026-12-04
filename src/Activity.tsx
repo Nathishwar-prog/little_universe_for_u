@@ -1,3 +1,4 @@
+import {activeChapters,chapterNumber} from "./story";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Gift, Download, X } from "lucide-react";
 import type { Engine } from "./engine";
@@ -76,6 +77,7 @@ function Performance({
       an.connect(ac.destination);
       const data = new Uint8Array(an.fftSize);
       const tick = () => {
+        engine?.sync(audio.currentTime);
         an.getByteTimeDomainData(data);
         let power = 0;
         for (const b of data) power += ((b - 128) / 128) ** 2;
@@ -254,7 +256,7 @@ export default function Activity({
         <X size={18} />
       </button>
       <div className="eyebrow">
-        Chapter {String(id + 1).padStart(2, "0")} / 15
+        Chapter {String(chapterNumber(id)).padStart(2, "0")} / 7
       </div>
       <h2>{chapters[id][0]}</h2>
       {id === 0 ? (
@@ -601,7 +603,7 @@ export default function Activity({
             This little universe will always be here whenever you want to visit.
           </small>
           <button onClick={() => jump(3)}>Replay birthday song</button>
-          <button onClick={() => jump(5)}>View collected gifts</button>
+          
         </>
       )}
       {notice && <p role="status">{notice}</p>}

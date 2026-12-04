@@ -1,3 +1,5 @@
+import {createConcert,cueAt} from "./concert";
+import {activeChapters} from "./story";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { createLandmarks } from "./landmarks";
@@ -29,54 +31,10 @@ export async function createEngine(
     player = new T.Group(),
     friend = new T.Group();
   scene.add(player, friend);
+  const concert=createConcert(scene);
   const keepsakes = makeKeepsakes(scene, player, friend);
-  const textureLoader = new T.TextureLoader();
-  const addPicture = (
-    url: string,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-  ) => {
-    if (!url) return;
-    const material = new T.MeshBasicMaterial({ color: 0xffffff });
-    const panel = new T.Mesh(new T.PlaneGeometry(w, h), material);
-    panel.position.set(x, y, z);
-    panel.visible = false;
-    scene.add(panel);
-    textureLoader.load(
-      url,
-      (texture) => {
-        if (closed) {
-          texture.dispose();
-          return;
-        }
-        texture.colorSpace = T.SRGBColorSpace;
-        material.map = texture;
-        material.needsUpdate = true;
-        panel.visible = true;
-      },
-      undefined,
-      () => {},
-    );
-  };
-  cfg.memories
-    .slice(0, 3)
-    .forEach((m, i) =>
-      addPicture(m.image, -33.2 + i * 2.2, 1.7, -12.93, 1.16, 1.4),
-    );
-  addPicture(
-    cfg.memories.find((m) => m.image)?.image || "/art/garden.webp",
-    6,
-    2.65,
-    -27.66,
-    6.96,
-    4.03,
-  );
-
   const landmarks = createLandmarks(scene, world.stations, cfg.recipient);
-  read<number[]>("gifts", []).forEach(landmarks.collectGift);
+  for(let i=0;i<7;i++)landmarks.collectGift(i);
   const collectedStars = read<number[]>("stars", []);
   collectedStars.forEach(landmarks.collectStar);
   const load = new GLTFLoader(),
@@ -141,7 +99,7 @@ export async function createEngine(
     paused = false,
     near = -1,
     t = 0,
-    seq = 0,
+    seq = 0, audioTime=0,
     yaw = 0,
     pitch = 0,
     mouth = 0,
@@ -300,7 +258,7 @@ export async function createEngine(
         save("stars", collectedStars);
         onLoot("star", collectedStars.length);
       }
-      const gift = landmarks.nearestGift(p);
+      const gift = -1;
       if (gift >= 0) {
         landmarks.collectGift(gift);
         onLoot("gift", gift);
@@ -313,7 +271,7 @@ export async function createEngine(
       }
       let nearest = -1,
         d = 3.8;
-      world.stations.forEach((v, i) => {
+      world.stations.forEach((v, i) => {if(!activeChapters.includes(i))return;
         const dist = v.distanceTo(p);
         if (dist < d) {
           nearest = i;
@@ -337,7 +295,7 @@ export async function createEngine(
             ? keys.has("shift") || run
               ? "run"
               : "walk"
-            : active && (chapter === 11 || chapter === 14)
+            : active && (chapter === 3 || chapter === 14)
               ? "sit"
               : "idle",
     );
@@ -347,20 +305,20 @@ export async function createEngine(
         ? finishedSong
           ? "gift"
           : singing
-            ? "sing"
+            ? cueAt(audioTime).gesture
             : "idle"
         : active && chapter === 12
           ? pose
           : walking
             ? "walk"
-            : active && (chapter === 11 || chapter === 14)
+            : active && (chapter === 3 || chapter === 14)
               ? "sit"
               : "idle",
     );
     mixers.forEach((m) => m.update(dt));
     lips.forEach(({ mesh, index, code }) => {
       if (mesh.morphTargetInfluences)
-        mesh.morphTargetInfluences[index] = code === mouthCode ? mouth : 0;
+        mesh.morphTargetInfluences[index] = T.MathUtils.lerp(mesh.morphTargetInfluences[index],code === mouthCode ? mouth : 0,1-Math.exp(-18*dt));
     });
     look.copy(p);
     look.y += 1.2;
@@ -383,7 +341,7 @@ export async function createEngine(
           chapter === 3 &&
           !lowMotion &&
           singing &&
-          Math.floor(seq / 9) % 3 === 2
+          Math.floor(audioTime / 18) % 3 === 2
         ) {
           look.copy(player.position);
           look.y += 1.1;
@@ -393,11 +351,11 @@ export async function createEngine(
           .copy(look)
           .add(
             new T.Vector3(
-              lowMotion ? 0 : Math.sin(seq * 0.22) * 1.1,
+              lowMotion ? 0 : Math.sin(audioTime * 0.08) * 1.1,
               0.35,
               chapter === 12
                 ? 4
-                : singing && Math.floor(seq / 9) % 3 === 1
+                : singing && Math.floor(audioTime / 18) % 3 === 1
                   ? 4.9
                   : 3.1,
             ),
@@ -438,6 +396,7 @@ export async function createEngine(
         }
       }
     }
+    concert.update(audioTime,active&&chapter===3,lowMotion,dest,look,p,f);
     camera.position.lerp(dest, 1 - Math.exp(-6 * dt));
     camera.lookAt(look);
     renderer.render(scene, camera);
@@ -449,7 +408,7 @@ export async function createEngine(
       visit(i);
       active = true;
       seq = 0;
-      if (i === 3) friend.position.set(-7, 0.32, -7.94);
+      if (i === 3) {friend.position.set(-7, 0.32, -7.94);player.position.set(-7,0,-4.6);}
       if (i === 14) {
         player.position.set(10.55, 0.0, 19.7);
         friend.position.set(11.55, 0, 19.7);
@@ -466,6 +425,7 @@ export async function createEngine(
       touchX = x;
       touchZ = z;
     },
+    sync(time:number){audioTime=time;},
     performance(playing: boolean, finished = false) {
       keepsakes.bouquet(finished);
       singing = playing;

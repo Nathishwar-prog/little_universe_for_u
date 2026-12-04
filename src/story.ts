@@ -64,3 +64,6 @@ export function save(key: string, value: unknown) {
     localStorage.setItem("universe." + key, JSON.stringify(value));
   } catch {}
 }
+
+export const activeChapters = [0,1,2,3,4,10,14];
+export const chapterNumber = (id:number) => activeChapters.indexOf(id)+1;
